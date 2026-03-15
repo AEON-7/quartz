@@ -169,7 +169,7 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
     .force("charge", forceManyBody().strength(-100 * repelForce))
     .force("center", forceCenter().strength(centerForce))
     .force("link", forceLink(graphData.links).distance(linkDistance))
-    .force("collide", forceCollide<NodeData>((n) => nodeRadius(n)).iterations(3))
+    .force("collide", forceCollide<NodeData>((n) => nodeRadius(n) + 15).iterations(3))
 
   const radius = (Math.min(width, height) / 2) * 0.8
   if (enableRadial) simulation.force("radial", forceRadial(radius).strength(0.2))
@@ -209,7 +209,8 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
     const numLinks = graphData.links.filter(
       (l) => l.source.id === d.id || l.target.id === d.id,
     ).length
-    return 2 + Math.sqrt(numLinks)
+    // Enhanced sizing: leaf=3px, moderate(5 links)=8px, hub(20 links)=15px
+    return 3 + Math.pow(numLinks, 0.6) * 1.5
   }
 
   let hoveredNodeId: string | null = null
@@ -259,10 +260,10 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
       // if we are hovering over a node, we want to highlight the immediate neighbours
       // with full alpha and the rest with default alpha
       if (hoveredNodeId) {
-        alpha = l.active ? 1 : 0.2
+        alpha = l.active ? 1 : 0.05
       }
 
-      l.color = l.active ? computedStyleMap["--gray"] : computedStyleMap["--lightgray"]
+      l.color = l.active ? computedStyleMap["--secondary"] : computedStyleMap["--lightgray"]
       tweenGroup.add(new Tweened<LinkRenderData>(l).to({ alpha }, 200))
     }
 
@@ -284,7 +285,19 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
     for (const n of nodeRenderData) {
       const nodeId = n.simulationData.id
 
-      if (hoveredNodeId === nodeId) {
+      if (hoveredNodeId === null) {
+        // No hover: all labels at base opacity
+        tweenGroup.add(
+          new Tweened<Text>(n.label).to(
+            {
+              alpha: 0.35,
+              scale: { x: defaultScale, y: defaultScale },
+            },
+            150,
+          ),
+        )
+      } else if (hoveredNodeId === nodeId) {
+        // Hovered node: full opacity, slightly larger
         tweenGroup.add(
           new Tweened<Text>(n.label).to(
             {
@@ -294,14 +307,26 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
             100,
           ),
         )
-      } else {
+      } else if (n.active) {
+        // Connected neighbor: visible
         tweenGroup.add(
           new Tweened<Text>(n.label).to(
             {
-              alpha: n.label.alpha,
+              alpha: 0.85,
               scale: { x: defaultScale, y: defaultScale },
             },
             100,
+          ),
+        )
+      } else {
+        // Unconnected: very dim
+        tweenGroup.add(
+          new Tweened<Text>(n.label).to(
+            {
+              alpha: 0.08,
+              scale: { x: defaultScale, y: defaultScale },
+            },
+            150,
           ),
         )
       }
@@ -325,7 +350,7 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
 
       // if we are hovering over a node, we want to highlight the immediate neighbours
       if (hoveredNodeId !== null && focusOnHover) {
-        alpha = n.active ? 1 : 0.2
+        alpha = n.active ? 1 : 0.08
       }
 
       tweenGroup.add(new Tweened<Graphics>(n.gfx, tweenGroup).to({ alpha }, 200))
@@ -382,7 +407,7 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
       anchor: { x: 0.5, y: 1.2 },
       style: {
         fontSize: fontSize * 15,
-        fill: computedStyleMap["--dark"],
+        fill: "#FFFFFF",
         fontFamily: computedStyleMap["--bodyFont"],
       },
       resolution: window.devicePixelRatio * 4,
@@ -511,7 +536,13 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
 
           // zoom adjusts opacity of labels too
           const scale = transform.k * opacityScale
-          let scaleOpacity = Math.max((scale - 1) / 3.75, 0)
+
+          // Scale labels inversely so they stay readable at any zoom level
+          const labelScale = (1 / scale) / transform.k
+          for (const n of nodeRenderData) {
+            n.label.scale.set(labelScale, labelScale)
+          }
+          let scaleOpacity = 0.35
           const activeNodes = nodeRenderData.filter((n) => n.active).flatMap((n) => n.label)
 
           for (const label of labelsContainer.children) {
@@ -541,7 +572,7 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
       l.gfx.moveTo(linkData.source.x! + width / 2, linkData.source.y! + height / 2)
       l.gfx
         .lineTo(linkData.target.x! + width / 2, linkData.target.y! + height / 2)
-        .stroke({ alpha: l.alpha, width: 1, color: l.color })
+        .stroke({ alpha: l.alpha, width: Math.min(0.6 + Math.pow(Math.min(graphData.links.filter((ll) => ll.source.id === linkData.source.id || ll.target.id === linkData.source.id).length, graphData.links.filter((ll) => ll.source.id === linkData.target.id || ll.target.id === linkData.target.id).length), 0.4) * 0.5, 3), color: l.color })
     }
 
     tweens.forEach((t) => t.update(time))
