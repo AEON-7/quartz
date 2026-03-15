@@ -8,7 +8,12 @@ html {
   scroll-behavior: smooth;
   text-size-adjust: none;
   overflow-x: hidden;
-  width: 100vw;
+  width: 100%;
+  max-width: 100%;
+
+  @media all and ($mobile) {
+    scroll-padding-top: 4rem;
+  }
 }
 
 body {
@@ -41,11 +46,15 @@ ul,
 .katex,
 .math,
 .typst-doc,
-.typst-doc * {
+g[class~="typst-text"] {
   color: var(--darkgray);
   fill: var(--darkgray);
   overflow-wrap: break-word;
   text-wrap: pretty;
+}
+
+path[class~="typst-shape"] {
+  stroke: var(--darkgray);
 }
 
 .math {
@@ -630,4 +639,94 @@ iframe.pdf {
   background: var(--secondary);
   transition: width 0.2s ease;
   z-index: 9999;
+}
+
+
+/* mobile-improvements */
+@media all and (max-width: 800px) {
+  /* Sticky header bar */
+  .page > #quartz-body > .sidebar.left {
+    padding: 0.75rem 1rem !important;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    border-bottom: 1px solid var(--lightgray);
+    position: sticky;
+    top: 0;
+    z-index: 102;
+    background: var(--light);
+    min-height: 3.5rem;
+  }
+
+  .page > #quartz-body > .sidebar.left .page-title {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .page > #quartz-body > .sidebar.left .page-title .page-title-link {
+    flex-direction: row;
+    gap: 0.5rem;
+    padding: 0;
+    align-items: center;
+  }
+
+  .page > #quartz-body > .sidebar.left .explorer {
+    flex: 0 0 auto;
+    order: -1;
+  }
+
+  .page > #quartz-body > .sidebar.left .flex-component {
+    flex: 0 0 auto;
+  }
+
+  /* Spacer should not take space on mobile */
+  .page > #quartz-body > .sidebar.left .spacer {
+    display: none !important;
+  }
+
+  /* Content below sticky header */
+  .page > #quartz-body > .center {
+    padding-top: 1rem;
+  }
+
+  /* Article readability */
+  article {
+    font-size: 1rem;
+    line-height: 1.75;
+    padding: 0 0.25rem;
+  }
+
+  article h1 { font-size: 1.6rem; }
+  article h2 { font-size: 1.3rem; }
+  article h3 { font-size: 1.1rem; }
+
+  /* Make links and list items tap-friendly */
+  article li {
+    padding: 0.15rem 0;
+  }
+
+  article a {
+    padding: 0.1rem 0;
+  }
+
+  /* Graph and backlinks responsive */
+  .graph > h3,
+  .backlinks > h3 {
+    font-size: 1rem;
+  }
+}
+
+/* heading-colors */
+article h1,
+article h2,
+article h3 {
+  color: var(--secondary);
+}
+
+article h1 a,
+article h2 a,
+article h3 a {
+  color: var(--secondary);
 }
