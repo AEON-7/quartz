@@ -34,7 +34,11 @@ export default (() => {
     const usesCustomOgImage = ctx.cfg.plugins.emitters.some(
       (e) => e.name === CustomOgImagesEmitterName,
     )
-    const ogImageDefaultPath = `https://${cfg.baseUrl}/static/og-image.png`
+    // Use frontmatter image if available, otherwise default OG image
+    const frontmatterImage = fileData.frontmatter?.image
+      ? `https://${cfg.baseUrl}/${fileData.frontmatter.image}`
+      : null
+    const ogImageDefaultPath = frontmatterImage ?? `https://${cfg.baseUrl}/static/og-image.png`
 
     return (
       <head>
@@ -82,7 +86,10 @@ export default (() => {
           </>
         )}
 
-        <link rel="icon" href={iconPath} />
+        <link rel="icon" type="image/x-icon" href={joinSegments(baseDir, 'static/favicon.ico')} />
+        <link rel="icon" type="image/png" sizes="32x32" href={joinSegments(baseDir, 'static/favicon-32x32.png')} />
+        <link rel="icon" type="image/png" sizes="16x16" href={joinSegments(baseDir, 'static/favicon-16x16.png')} />
+        <link rel="apple-touch-icon" sizes="180x180" href={joinSegments(baseDir, 'static/apple-touch-icon.png')} />
         <meta name="description" content={description} />
         <meta name="generator" content="Quartz" />
 
